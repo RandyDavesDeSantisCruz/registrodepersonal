@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de personal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      width: 96%;
+      max-width: 1400px;
+      margin: 28px auto;
+      padding: 0 12px;
+    }
+    h1 { margin-bottom: 18px; }
+    h2 { margin-top: 32px; margin-bottom: 10px; }
+
+    /* Casilleros en proporción 3 x 3 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px 18px;
+    }
+    .campo label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .campo input,
+    .campo select {
+      width: 100%;
+      padding: 8px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.25;
+      color: #222;
+      border: 1px solid #999;
+      border-radius: 3px;
+      background: #fff;
+    }
+    .campo input::placeholder,
+    .campo input:focus::placeholder {
+      font-family: Arial, sans-serif;
+      color: rgba(0, 0, 0, 0.35);
+      opacity: 1;
+    }
+
+    /* Autocompletado con botón X para quitar sugerencias */
+    .ac-wrapper { position: relative; }
+    .ac-lista {
+      display: none;
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 0;
+      right: 0;
+      max-height: 180px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      z-index: 900;
+    }
+    .ac-lista.abierta { display: block; }
+    .ac-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      color: #222;
+      cursor: pointer;
+    }
+    .ac-item:hover,
+    .ac-item.activo { background: #eaf2f8; }
+    .ac-texto {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ac-quitar {
+      background: transparent;
+      border: none;
+      color: #888;
+      font-family: Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ac-quitar:hover {
+      background: #f8d7da;
+      color: #c0392b;
+    }
+
+    /* Campo de fecha con máscara progresiva DD/MM/AAAA y calendario propio */
+    .fecha-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-radius: 3px;
+    }
+    .fecha-ghost {
+      position: absolute;
+      inset: 0;
+      padding: 8px 36px 8px 8px;
+      border: 1px solid transparent;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.25;
+      white-space: pre;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      z-index: 1;
+    }
+    .fecha-ghost-escrito { color: transparent; white-space: pre; }
+    .fecha-ghost-restante { color: rgba(0, 0, 0, 0.35); white-space: pre; }
+    .fecha-ghost-barra { color: #222; }
+    .fecha-wrapper input[type="text"] {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      padding-right: 36px;
+    }
+    .btn-calendario {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      padding: 4px 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #555;
+      z-index: 3;
+    }
+    .btn-calendario:hover { color: #000; }
+
+    /* Ventana del calendario personalizado */
+    .calendario-popup {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      width: 276px;
+      background: #fff;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+      padding: 10px;
+      z-index: 1000;
+      user-select: none;
+    }
+    .calendario-popup.abierto { display: block; }
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .cal-nav {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #f5f5f5;
+      color: #222;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cal-nav:hover { background: #e4e4e4; }
+    .cal-selects { display: flex; gap: 4px; flex: 1; }
+    .cal-selects select {
+      padding: 4px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      color: #222;
+      cursor: pointer;
+    }
+    .cal-select-mes { flex: 1.3; }
+    .cal-select-anio { flex: 1; }
+    .cal-dias-semana,
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+    }
+    .cal-dias-semana span {
+      font-size: 11px;
+      font-weight: bold;
+      color: #666;
+      padding: 4px 0;
+    }
+    .cal-dia {
+      height: 30px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      color: #222;
+      cursor: pointer;
+      padding: 0;
+    }
+    .cal-dia:hover { background: #eaf2f8; }
+    .cal-dia.hoy { border: 1px solid #2980b9; font-weight: bold; }
+    .cal-dia.seleccionado { background: #2980b9; color: #fff; font-weight: bold; }
+    .cal-dia.vacio { cursor: default; pointer-events: none; }
+    .cal-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid #eee;
+    }
+    .cal-accion {
+      background: transparent;
+      border: none;
+      color: #2980b9;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .cal-accion:hover { text-decoration: underline; }
+
+    .form-botones {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .form-botones button {
+      padding: 10px 22px;
+      cursor: pointer;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+    }
+    .form-botones button:disabled { opacity: 0.6; cursor: wait; }
+    .btn-cancelar {
+      display: none;
+      padding: 10px 18px;
+      background: #e0e0e0;
+      color: #222;
+      border: none;
+      border-radius: 3px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-cancelar.visible { display: inline-block; }
+    .btn-cancelar:hover { background: #ccc; }
+
+    .error { margin-top: 16px; color: #c0392b; font-weight: bold; display: none; }
+    .ok { margin-top: 16px; color: #1e7f5c; font-weight: bold; display: none; }
+    .error.visible, .ok.visible { display: block; }
+    .vacio { color: #555; }
+    .oculto { display: none; }
+
+    /* Tabla ajustada para ver todos los datos y acciones al mismo tiempo */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px 8px 8px 12px;
+      text-align: left;
+      vertical-align: middle;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+    th { background: #f0f0f0; font-size: 12px; }
+
+    /* Ancho proporcional de las 11 columnas (total 100%) */
+    .col-codigo    { width: 4%; }
+    .col-nombre    { width: 12%; }
+    .col-edad      { width: 4%; }
+    .col-ciudad    { width: 9%; }
+    .col-telefono  { width: 9%; }
+    .col-sexo      { width: 7%; }
+    .col-email     { width: 16%; }
+    .col-fecha     { width: 9%; }
+    .col-salario   { width: 7%; }
+    .col-profesion { width: 12%; }
+    .col-acciones  { width: 11%; }
+
+    .acciones {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-editar,
+    .btn-eliminar {
+      display: inline-block;
+      padding: 4px 8px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-editar { background: #2980b9; }
+    .btn-editar:hover { background: #1f6391; }
+    .btn-eliminar { background: #c0392b; }
+    .btn-eliminar:hover { background: #96281b; }
+  </style>
+</head>
+<body>
+  <h1 id="titulo_pagina">Registro de personal</h1>
+
+  <form id="form-personal" novalidate>
+    <div class="form-grid">
+      <div class="campo">
+        <label for="nombre">Nombre</label>
+        <div class="ac-wrapper">
+          <input type="text" id="nombre" name="nombre" placeholder="Ej: Carlos Pérez" autocomplete="off" data-ac="nombre">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="edad">Edad</label>
+        <div class="ac-wrapper">
+          <input type="number" id="edad" name="edad" min="0" max="120" placeholder="Ej: 25" autocomplete="off" data-ac="edad">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="ciudad">Ciudad</label>
+        <div class="ac-wrapper">
+          <input type="text" id="ciudad" name="ciudad" placeholder="Ej: Guayaquil" autocomplete="off" data-ac="ciudad">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="telefono">Teléfono</label>
+        <div class="ac-wrapper">
+          <input type="tel" id="telefono" name="telefono" placeholder="Ej: 0991234567" autocomplete="off" data-ac="telefono">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="sexo">Sexo</label>
+        <select id="sexo" name="sexo">
+          <option value="">-- Selecciona --</option>
+          <option value="Masculino">Masculino</option>
+          <option value="Femenino">Femenino</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="email">Email</label>
+        <div class="ac-wrapper">
+          <input type="email" id="email" name="email" placeholder="Ej: carlos@correo.com" autocomplete="off" data-ac="email">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="fecha_visible">Fecha de nacimiento</label>
+        <div class="fecha-wrapper" id="fecha_wrapper">
+          <div id="fecha_ghost" class="fecha-ghost" aria-hidden="true">
+            <span id="fecha_ghost_escrito" class="fecha-ghost-escrito"></span><span id="fecha_ghost_restante" class="fecha-ghost-restante">DD/MM/AAAA</span>
+          </div>
+          <input
+            type="text"
+            id="fecha_visible"
+            maxlength="10"
+            inputmode="numeric"
+            autocomplete="off"
+            aria-label="Fecha de nacimiento en formato DD/MM/AAAA"
+          >
+          <input type="hidden" id="fecha_de_nacimiento" name="fecha_de_nacimiento">
+          <button type="button" id="btn_calendario" class="btn-calendario" title="Abrir calendario" aria-label="Abrir calendario">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </button>
+
+          <div id="calendario_popup" class="calendario-popup" role="dialog" aria-label="Selector de fecha">
+            <div class="cal-header">
+              <button type="button" id="cal_prev" class="cal-nav" title="Mes anterior">&#8249;</button>
+              <div class="cal-selects">
+                <select id="cal_mes" class="cal-select-mes" aria-label="Mes"></select>
+                <select id="cal_anio" class="cal-select-anio" aria-label="Año"></select>
+              </div>
+              <button type="button" id="cal_next" class="cal-nav" title="Mes siguiente">&#8250;</button>
+            </div>
+            <div class="cal-dias-semana">
+              <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
+            </div>
+            <div id="cal_grid" class="cal-grid"></div>
+            <div class="cal-footer">
+              <button type="button" id="cal_borrar" class="cal-accion">Borrar</button>
+              <button type="button" id="cal_hoy" class="cal-accion">Hoy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="salario">Salario</label>
+        <div class="ac-wrapper">
+          <input type="number" id="salario" name="salario" step="0.01" min="0" placeholder="Ej: 850.00" autocomplete="off" data-ac="salario">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="profesion">Profesión</label>
+        <div class="ac-wrapper">
+          <input type="text" id="profesion" name="profesion" placeholder="Ej: Ingeniero de Sistemas" autocomplete="off" data-ac="profesion">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-botones">
+      <button type="submit" id="btn_guardar">Guardar</button>
+      <button type="button" id="btn_cancelar" class="btn-cancelar">Cancelar</button>
+    </div>
+  </form>
+
+  <p id="msg_error" class="error"></p>
+  <p id="msg_ok" class="ok"></p>
+
+  <h2>Personas guardadas</h2>
+
+  <p id="texto_vacio" class="vacio">Conectando con la base de datos... (si el servidor estaba en reposo, puede tardar unos segundos)</p>
+
+  <table id="tabla_personas" class="oculto">
+    <colgroup>
+      <col class="col-codigo">
+      <col class="col-nombre">
+      <col class="col-edad">
+      <col class="col-ciudad">
+      <col class="col-telefono">
+      <col class="col-sexo">
+      <col class="col-email">
+      <col class="col-fecha">
+      <col class="col-salario">
+      <col class="col-profesion">
+      <col class="col-acciones">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Cód.</th>
+        <th>Nombre</th>
+        <th>Edad</th>
+        <th>Ciudad</th>
+        <th>Teléfono</th>
+        <th>Sexo</th>
+        <th>Email</th>
+        <th>Fecha nac.</th>
+        <th>Salario</th>
+        <th>Profesión</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tbody_personas"></tbody>
+  </table>
+
+  <script>
+    // EN EL PASO 4 REEMPLAZARÁS ESTA URL POR LA QUE TE DÉ RENDER
+    const API_URL = "https://TU-APP.onrender.com".replace(/\/+$/, "");
+    const ENDPOINT = `${API_URL}/api/personal`;
+
+    const CLAVE_AC_HISTORIAL = "personal_ac_historial";
+    const CLAVE_AC_OCULTOS = "personal_ac_ocultos";
+
+    const tituloPagina = document.getElementById("titulo_pagina");
+    const formPersonal = document.getElementById("form-personal");
+    const btnGuardar = document.getElementById("btn_guardar");
+    const btnCancelar = document.getElementById("btn_cancelar");
+    const msgError = document.getElementById("msg_error");
+    const msgOk = document.getElementById("msg_ok");
+    const textoVacio = document.getElementById("texto_vacio");
+    const tablaPersonas = document.getElementById("tabla_personas");
+    const tbodyPersonas = document.getElementById("tbody_personas");
+
+    const inputNombre = document.getElementById("nombre");
+    const inputEdad = document.getElementById("edad");
+    const inputCiudad = document.getElementById("ciudad");
+    const inputTelefono = document.getElementById("telefono");
+    const inputSexo = document.getElementById("sexo");
+    const inputEmail = document.getElementById("email");
+    const inputSalario = document.getElementById("salario");
+    const inputProfesion = document.getElementById("profesion");
+
+    let personas = [];
+    let editandoCodigo = null;
+
+    function leerJSON(clave, defecto) {
+      try {
+        const raw = localStorage.getItem(clave);
+        return raw ? JSON.parse(raw) : defecto;
+      } catch {
+        return defecto;
+      }
+    }
+
+    function guardarJSON(clave, valor) {
+      try {
+        localStorage.setItem(clave, JSON.stringify(valor));
+      } catch {}
+    }
+
+    function mostrarMensaje({ error = "", ok = "" }) {
+      msgError.textContent = error;
+      msgError.classList.toggle("visible", Boolean(error));
+      msgOk.textContent = ok;
+      msgOk.classList.toggle("visible", Boolean(ok));
+    }
+
+    // --- AUTOCOMPLETADO CON BOTÓN X ---
+    const acHistorial = leerJSON(CLAVE_AC_HISTORIAL, {});
+    const acOcultos = leerJSON(CLAVE_AC_OCULTOS, {});
+
+    function obtenerSugerencias(campo) {
+      const ocultos = new Set((acOcultos[campo] || []).map((v) => v.toLowerCase()));
+      const vistos = new Set();
+      const resultado = [];
+
+      function agregar(valor) {
+        const limpio = String(valor ?? "").trim();
+        if (!limpio) return;
+        const clave = limpio.toLowerCase();
+        if (ocultos.has(clave) || vistos.has(clave)) return;
+        vistos.add(clave);
+        resultado.push(limpio);
+      }
+
+      (acHistorial[campo] || []).forEach(agregar);
+      personas.forEach((fila) => agregar(fila[campo]));
+      return resultado;
+    }
+
+    function guardarSugerencia(campo, valor) {
+      const limpio = String(valor ?? "").trim();
+      if (!limpio) return;
+      const clave = limpio.toLowerCase();
+
+      if (Array.isArray(acOcultos[campo])) {
+        acOcultos[campo] = acOcultos[campo].filter((v) => v.toLowerCase() !== clave);
+        guardarJSON(CLAVE_AC_OCULTOS, acOcultos);
+      }
+
+      const lista = Array.isArray(acHistorial[campo]) ? acHistorial[campo] : [];
+      acHistorial[campo] = [limpio, ...lista.filter((v) => v.toLowerCase() !== clave)].slice(0, 50);
+      guardarJSON(CLAVE_AC_HISTORIAL, acHistorial);
+    }
+
+    function eliminarSugerencia(campo, valor) {
+      const clave = String(valor ?? "").trim().toLowerCase();
+      if (!clave) return;
+
+      if (Array.isArray(acHistorial[campo])) {
+        acHistorial[campo] = acHistorial[campo].filter((v) => v.toLowerCase() !== clave);
+        guardarJSON(CLAVE_AC_HISTORIAL, acHistorial);
+      }
+
+      const ocultos = Array.isArray(acOcultos[campo]) ? acOcultos[campo] : [];
+      if (!ocultos.some((v) => v.toLowerCase() === clave)) {
+        acOcultos[campo] = [...ocultos, valor];
+        guardarJSON(CLAVE_AC_OCULTOS, acOcultos);
+      }
+    }
+
+    const inputsAC = Array.from(document.querySelectorAll("input[data-ac]"));
+    const cierresAC = [];
+
+    inputsAC.forEach((input) => {
+      const campo = input.dataset.ac;
+      const wrapper = input.closest(".ac-wrapper");
+      const listaEl = document.createElement("div");
+      listaEl.className = "ac-lista";
+      wrapper.appendChild(listaEl);
+
+      let indiceActivo = -1;
+      let opcionesVisibles = [];
+
+      function cerrarLista() {
+        listaEl.classList.remove("abierta");
+        indiceActivo = -1;
+      }
+
+      function actualizarActivo() {
+        const items = listaEl.querySelectorAll(".ac-item");
+        items.forEach((el, idx) => el.classList.toggle("activo", idx === indiceActivo));
+      }
+
+      function mostrarLista() {
+        const filtro = input.value.trim().toLowerCase();
+        const todas = obtenerSugerencias(campo);
+
+        const filtradas = filtro
+          ? todas
+              .filter((op) => op.toLowerCase().includes(filtro))
+              .sort((a, b) => {
+                const aEmpieza = a.toLowerCase().startsWith(filtro) ? 0 : 1;
+                const bEmpieza = b.toLowerCase().startsWith(filtro) ? 0 : 1;
+                return aEmpieza - bEmpieza;
+              })
+          : todas;
+
+        opcionesVisibles = filtradas;
+        indiceActivo = -1;
+        listaEl.textContent = "";
+
+        if (filtradas.length === 0) {
+          cerrarLista();
+          return;
+        }
+
+        filtradas.forEach((opcion) => {
+          const item = document.createElement("div");
+          item.className = "ac-item";
+
+          const texto = document.createElement("span");
+          texto.className = "ac-texto";
+          texto.textContent = opcion;
+
+          const btnQuitar = document.createElement("button");
+          btnQuitar.type = "button";
+          btnQuitar.className = "ac-quitar";
+          btnQuitar.textContent = "×";
+          btnQuitar.title = "Quitar de las sugerencias";
+          btnQuitar.setAttribute("aria-label", `Quitar ${opcion}`);
+
+          item.addEventListener("mousedown", (e) => e.preventDefault());
+
+          texto.addEventListener("click", () => {
+            input.value = opcion;
+            cerrarLista();
+            input.focus();
+          });
+
+          btnQuitar.addEventListener("click", (e) => {
+            e.stopPropagation();
+            eliminarSugerencia(campo, opcion);
+            mostrarLista();
+          });
+
+          item.appendChild(texto);
+          item.appendChild(btnQuitar);
+          listaEl.appendChild(item);
+        });
+
+        listaEl.classList.add("abierta");
+      }
+
+      cierresAC.push({ wrapper, cerrarLista });
+
+      input.addEventListener("focus", mostrarLista);
+      input.addEventListener("click", mostrarLista);
+      input.addEventListener("input", mostrarLista);
+      input.addEventListener("blur", () => setTimeout(cerrarLista, 120));
+
+      input.addEventListener("keydown", (e) => {
+        if (!listaEl.classList.contains("abierta") || opcionesVisibles.length === 0) return;
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          indiceActivo = (indiceActivo + 1) % opcionesVisibles.length;
+          actualizarActivo();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          indiceActivo = (indiceActivo - 1 + opcionesVisibles.length) % opcionesVisibles.length;
+          actualizarActivo();
+        } else if (e.key === "Enter" && indiceActivo >= 0) {
+          e.preventDefault();
+          input.value = opcionesVisibles[indiceActivo];
+          cerrarLista();
+        } else if (e.key === "Escape") {
+          cerrarLista();
+        }
+      });
+    });
+
+    // --- FECHA DE NACIMIENTO Y CALENDARIO ---
+    const fechaWrapper = document.getElementById("fecha_wrapper");
+    const fechaVisible = document.getElementById("fecha_visible");
+    const fechaReal = document.getElementById("fecha_de_nacimiento");
+    const fechaGhost = document.getElementById("fecha_ghost");
+    const fechaGhostEscrito = document.getElementById("fecha_ghost_escrito");
+    const fechaGhostRestante = document.getElementById("fecha_ghost_restante");
+    const btnCalendario = document.getElementById("btn_calendario");
+    const calPopup = document.getElementById("calendario_popup");
+    const calMes = document.getElementById("cal_mes");
+    const calAnio = document.getElementById("cal_anio");
+    const calPrev = document.getElementById("cal_prev");
+    const calNext = document.getElementById("cal_next");
+    const calGrid = document.getElementById("cal_grid");
+    const calHoy = document.getElementById("cal_hoy");
+    const calBorrar = document.getElementById("cal_borrar");
+
+    const MASCARA_FECHA = "DD/MM/AAAA";
+    const MESES = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const ANIO_ACTUAL = new Date().getFullYear();
+    const ANIO_MIN = 1900;
+
+    let vistaAnio = ANIO_ACTUAL;
+    let vistaMes = new Date().getMonth();
+
+    MESES.forEach((nombreMes, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = nombreMes;
+      calMes.appendChild(opt);
+    });
+
+    for (let y = ANIO_ACTUAL; y >= ANIO_MIN; y--) {
+      const opt = document.createElement("option");
+      opt.value = y;
+      opt.textContent = y;
+      calAnio.appendChild(opt);
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function actualizarMascara() {
+      const valor = fechaVisible.value;
+      const restante = MASCARA_FECHA.slice(valor.length);
+      fechaGhostEscrito.textContent = valor;
+      fechaGhostRestante.textContent = "";
+
+      if (valor.length === 0) {
+        fechaGhostRestante.textContent = restante;
+      } else {
+        for (const ch of restante) {
+          if (ch === "/") {
+            const barra = document.createElement("span");
+            barra.className = "fecha-ghost-barra";
+            barra.textContent = "/";
+            fechaGhostRestante.appendChild(barra);
+          } else {
+            fechaGhostRestante.appendChild(document.createTextNode(ch));
+          }
+        }
+      }
+
+      fechaGhost.scrollLeft = fechaVisible.scrollLeft;
+    }
+
+    function isoATexto(iso) {
+      const m = (iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+    }
+
+    function textoAIso(texto) {
+      const m = (texto || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) return null;
+      const dia = Number(m[1]);
+      const mes = Number(m[2]);
+      const anio = Number(m[3]);
+      const fecha = new Date(anio, mes - 1, dia);
+      const valida =
+        fecha.getFullYear() === anio &&
+        fecha.getMonth() === mes - 1 &&
+        fecha.getDate() === dia;
+      return valida ? `${m[3]}-${m[2]}-${m[1]}` : null;
+    }
+
+    function obtenerFechaSeleccionada() {
+      const iso = textoAIso(fechaVisible.value);
+      if (!iso) return null;
+      const [y, m, d] = iso.split("-").map(Number);
+      return { anio: y, mes: m - 1, dia: d };
+    }
+
+    function sincronizarDesdeTexto() {
+      const texto = fechaVisible.value.trim();
+      const iso = textoAIso(texto);
+      fechaReal.value = iso || texto;
+    }
+
+    function dibujarCalendario() {
+      calMes.value = vistaMes;
+      calAnio.value = Math.min(ANIO_ACTUAL, Math.max(ANIO_MIN, vistaAnio));
+      calGrid.innerHTML = "";
+
+      const hoy = new Date();
+      const sel = obtenerFechaSeleccionada();
+      const primerDiaSemana = (new Date(vistaAnio, vistaMes, 1).getDay() + 6) % 7;
+      const diasEnMes = new Date(vistaAnio, vistaMes + 1, 0).getDate();
+
+      for (let i = 0; i < primerDiaSemana; i++) {
+        const vacio = document.createElement("span");
+        vacio.className = "cal-dia vacio";
+        calGrid.appendChild(vacio);
+      }
+
+      for (let d = 1; d <= diasEnMes; d++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-dia";
+        btn.textContent = d;
+
+        if (hoy.getFullYear() === vistaAnio && hoy.getMonth() === vistaMes && hoy.getDate() === d) {
+          btn.classList.add("hoy");
+        }
+        if (sel && sel.anio === vistaAnio && sel.mes === vistaMes && sel.dia === d) {
+          btn.classList.add("seleccionado");
+        }
+
+        btn.addEventListener("click", () => {
+          const iso = `${vistaAnio}-${pad2(vistaMes + 1)}-${pad2(d)}`;
+          fechaReal.value = iso;
+          fechaVisible.value = `${pad2(d)}/${pad2(vistaMes + 1)}/${vistaAnio}`;
+          actualizarMascara();
+          cerrarCalendario();
+        });
+
+        calGrid.appendChild(btn);
+      }
+    }
+
+    function abrirCalendario() {
+      const sel = obtenerFechaSeleccionada();
+      if (sel && sel.anio >= ANIO_MIN && sel.anio <= ANIO_ACTUAL) {
+        vistaAnio = sel.anio;
+        vistaMes = sel.mes;
+      } else {
+        const hoy = new Date();
+        vistaAnio = hoy.getFullYear();
+        vistaMes = hoy.getMonth();
+      }
+
+      dibujarCalendario();
+      calPopup.style.left = "";
+      calPopup.style.right = "0";
+      calPopup.classList.add("abierto");
+
+      const rect = calPopup.getBoundingClientRect();
+      if (rect.left < 8) {
+        calPopup.style.right = "auto";
+        calPopup.style.left = "0";
+      }
+    }
+
+    function cerrarCalendario() {
+      calPopup.classList.remove("abierto");
+    }
+
+    fechaVisible.addEventListener("keydown", (e) => {
+      const valor = fechaVisible.value;
+      const inicio = fechaVisible.selectionStart;
+      const fin = fechaVisible.selectionEnd;
+
+      if (e.key === "/" && inicio === fin && inicio > 0 && valor[inicio - 1] === "/") {
+        e.preventDefault();
+        return;
+      }
+
+      if (e.key === "Backspace" && inicio === fin && inicio === valor.length && valor.endsWith("/")) {
+        e.preventDefault();
+        fechaVisible.value = valor.slice(0, -2);
+        sincronizarDesdeTexto();
+        actualizarMascara();
+        if (calPopup.classList.contains("abierto")) dibujarCalendario();
+      }
+    });
+
+    fechaVisible.addEventListener("input", (e) => {
+      const valorOriginal = fechaVisible.value;
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(valorOriginal.trim())) {
+        fechaVisible.value = isoATexto(valorOriginal.trim());
+        sincronizarDesdeTexto();
+        actualizarMascara();
+        return;
+      }
+
+      const estaBorrando = e.inputType && e.inputType.startsWith("delete");
+      const cursorEnFinal = fechaVisible.selectionStart === valorOriginal.length;
+
+      const limpio = valorOriginal.replace(/[^\d/]/g, "");
+      if (limpio !== valorOriginal) {
+        const pos = fechaVisible.selectionStart - (valorOriginal.length - limpio.length);
+        fechaVisible.value = limpio;
+        fechaVisible.setSelectionRange(Math.max(0, pos), Math.max(0, pos));
+      }
+
+      if (!estaBorrando) {
+        if (cursorEnFinal) {
+          const digitos = fechaVisible.value.replace(/\D/g, "").slice(0, 8);
+          let formateado = digitos;
+          if (digitos.length >= 4) {
+            formateado = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+          } else if (digitos.length >= 2) {
+            formateado = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+          }
+          fechaVisible.value = formateado;
+        } else {
+          const posActual = fechaVisible.selectionStart;
+          if (
+            posActual === fechaVisible.selectionEnd &&
+            (posActual === 2 || posActual === 5) &&
+            fechaVisible.value[posActual] === "/"
+          ) {
+            fechaVisible.setSelectionRange(posActual + 1, posActual + 1);
+          }
+        }
+      }
+
+      sincronizarDesdeTexto();
+      actualizarMascara();
+
+      if (calPopup.classList.contains("abierto")) {
+        const sel = obtenerFechaSeleccionada();
+        if (sel && sel.anio >= ANIO_MIN && sel.anio <= ANIO_ACTUAL) {
+          vistaAnio = sel.anio;
+          vistaMes = sel.mes;
+        }
+        dibujarCalendario();
+      }
+    });
+
+    fechaVisible.addEventListener("scroll", () => {
+      fechaGhost.scrollLeft = fechaVisible.scrollLeft;
+    });
+
+    btnCalendario.addEventListener("click", () => {
+      if (calPopup.classList.contains("abierto")) cerrarCalendario();
+      else abrirCalendario();
+    });
+
+    calMes.addEventListener("change", () => { vistaMes = Number(calMes.value); dibujarCalendario(); });
+    calAnio.addEventListener("change", () => { vistaAnio = Number(calAnio.value); dibujarCalendario(); });
+
+    calPrev.addEventListener("click", () => {
+      if (vistaMes === 0) {
+        if (vistaAnio > ANIO_MIN) { vistaMes = 11; vistaAnio--; }
+      } else {
+        vistaMes--;
+      }
+      dibujarCalendario();
+    });
+
+    calNext.addEventListener("click", () => {
+      if (vistaMes === 11) {
+        if (vistaAnio < ANIO_ACTUAL) { vistaMes = 0; vistaAnio++; }
+      } else {
+        vistaMes++;
+      }
+      dibujarCalendario();
+    });
+
+    calHoy.addEventListener("click", () => {
+      const hoy = new Date();
+      const y = hoy.getFullYear();
+      const m = hoy.getMonth() + 1;
+      const d = hoy.getDate();
+      fechaReal.value = `${y}-${pad2(m)}-${pad2(d)}`;
+      fechaVisible.value = `${pad2(d)}/${pad2(m)}/${y}`;
+      actualizarMascara();
+      cerrarCalendario();
+    });
+
+    calBorrar.addEventListener("click", () => {
+      fechaVisible.value = "";
+      fechaReal.value = "";
+      actualizarMascara();
+      dibujarCalendario();
+      fechaVisible.focus();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!fechaWrapper.contains(e.target)) cerrarCalendario();
+      cierresAC.forEach(({ wrapper, cerrarLista }) => {
+        if (!wrapper.contains(e.target)) cerrarLista();
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") cerrarCalendario();
+    });
+
+    // --- CONEXIÓN CON TU API EN RENDER + MARIADB ---
+    function limpiarFormulario() {
+      editandoCodigo = null;
+      formPersonal.reset();
+      fechaVisible.value = "";
+      fechaReal.value = "";
+      actualizarMascara();
+      tituloPagina.textContent = "Registro de personal";
+      btnGuardar.textContent = "Guardar";
+      btnCancelar.classList.remove("visible");
+    }
+
+    function cargarEnFormulario(persona) {
+      editandoCodigo = persona.codigo;
+      inputNombre.value = persona.nombre;
+      inputEdad.value = String(persona.edad);
+      inputCiudad.value = persona.ciudad;
+      inputTelefono.value = persona.telefono;
+      inputSexo.value = persona.sexo;
+      inputEmail.value = persona.email;
+      fechaReal.value = persona.fecha_de_nacimiento;
+      fechaVisible.value = isoATexto(persona.fecha_de_nacimiento);
+      actualizarMascara();
+      inputSalario.value = String(persona.salario);
+      inputProfesion.value = persona.profesion;
+
+      tituloPagina.textContent = `Editar personal (Código #${persona.codigo})`;
+      btnGuardar.textContent = "Actualizar";
+      btnCancelar.classList.add("visible");
+      mostrarMensaje({});
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderizarTabla() {
+      tbodyPersonas.textContent = "";
+
+      if (personas.length === 0) {
+        textoVacio.textContent = "Todavía no hay personas guardadas.";
+        textoVacio.classList.remove("oculto");
+        tablaPersonas.classList.add("oculto");
+        return;
+      }
+
+      textoVacio.classList.add("oculto");
+      tablaPersonas.classList.remove("oculto");
+
+      personas.forEach((p) => {
+        const tr = document.createElement("tr");
+        const celdas = [
+          String(p.codigo),
+          p.nombre,
+          String(p.edad),
+          p.ciudad,
+          p.telefono,
+          p.sexo,
+          p.email,
+          p.fecha_de_nacimiento,
+          `$${Number(p.salario).toFixed(2)}`,
+          p.profesion
+        ];
+
+        celdas.forEach((valor) => {
+          const td = document.createElement("td");
+          td.textContent = valor;
+          tr.appendChild(td);
+        });
+
+        const tdAcciones = document.createElement("td");
+        const divAcciones = document.createElement("div");
+        divAcciones.className = "acciones";
+
+        const btnEd = document.createElement("button");
+        btnEd.type = "button";
+        btnEd.className = "btn-editar";
+        btnEd.textContent = "Editar";
+        btnEd.addEventListener("click", () => cargarEnFormulario(p));
+
+        const btnEl = document.createElement("button");
+        btnEl.type = "button";
+        btnEl.className = "btn-eliminar";
+        btnEl.textContent = "Eliminar";
+        btnEl.addEventListener("click", () => eliminarPersona(p.codigo));
+
+        divAcciones.appendChild(btnEd);
+        divAcciones.appendChild(btnEl);
+        tdAcciones.appendChild(divAcciones);
+        tr.appendChild(tdAcciones);
+
+        tbodyPersonas.appendChild(tr);
+      });
+    }
+
+    async function cargarPersonas() {
+      try {
+        const res = await fetch(ENDPOINT);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error al cargar.");
+        personas = Array.isArray(data) ? data : [];
+        renderizarTabla();
+      } catch (err) {
+        console.error(err);
+        textoVacio.textContent = "No se pudo conectar con la base de datos. Verifica tu enlace de Render.";
+        textoVacio.classList.remove("oculto");
+        tablaPersonas.classList.add("oculto");
+      }
+    }
+
+    async function eliminarPersona(codigo) {
+      if (!confirm("¿Seguro que deseas eliminar este registro?")) return;
+
+      try {
+        const res = await fetch(`${ENDPOINT}/${codigo}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarMensaje({ error: data.error || "No se pudo eliminar el registro." });
+          return;
+        }
+        if (editandoCodigo === codigo) limpiarFormulario();
+        await cargarPersonas();
+        mostrarMensaje({ ok: data.mensaje || "¡Registro eliminado correctamente!" });
+      } catch (err) {
+        console.error(err);
+        mostrarMensaje({ error: "Error de conexión al eliminar." });
+      }
+    }
+
+    formPersonal.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      sincronizarDesdeTexto();
+
+      const payload = {
+        nombre: inputNombre.value.trim(),
+        edad: inputEdad.value.trim(),
+        ciudad: inputCiudad.value.trim(),
+        telefono: inputTelefono.value.trim(),
+        sexo: inputSexo.value.trim(),
+        email: inputEmail.value.trim(),
+        fecha_de_nacimiento: fechaReal.value.trim(),
+        salario: inputSalario.value.trim(),
+        profesion: inputProfesion.value.trim()
+      };
+
+      btnGuardar.disabled = true;
+      try {
+        const url = editandoCodigo !== null ? `${ENDPOINT}/${editandoCodigo}` : ENDPOINT;
+        const method = editandoCodigo !== null ? "PUT" : "POST";
+
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          mostrarMensaje({ error: data.error || "No se pudo guardar el registro." });
+          return;
+        }
+
+        inputsAC.forEach((input) => guardarSugerencia(input.dataset.ac, input.value));
+        limpiarFormulario();
+        await cargarPersonas();
+        mostrarMensaje({ ok: data.mensaje || "¡Guardado en la base de datos!" });
+      } catch (err) {
+        console.error(err);
+        mostrarMensaje({ error: "No se pudo conectar con el servidor API." });
+      } finally {
+        btnGuardar.disabled = false;
+      }
+    });
+
+    btnCancelar.addEventListener("click", () => {
+      limpiarFormulario();
+      mostrarMensaje({});
+    });
+
+    actualizarMascara();
+    cargarPersonas();
+  </script>
+</body>
+</html>
