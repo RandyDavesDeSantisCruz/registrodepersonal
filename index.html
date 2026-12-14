@@ -31,10 +31,12 @@
     .campo input,
     .campo select {
       width: 100%;
-      padding: 8px;
+      height: 36px;
+      padding: 0 12px;
       font-family: Arial, sans-serif;
       font-size: 14px;
-      line-height: 1.25;
+      line-height: 34px;
+      text-align: left;
       color: #222;
       border: 1px solid #999;
       border-radius: 3px;
@@ -45,7 +47,8 @@
       font-family: Arial, sans-serif;
       color: rgba(0, 0, 0, 0.35);
       opacity: 1;
-      text-align: center;
+      text-align: left;
+      line-height: 34px;
     }
 
     /* Autocompletado con botón X para quitar sugerencias */
@@ -112,22 +115,19 @@
     .fecha-ghost {
       position: absolute;
       inset: 0;
-      padding: 8px 36px 8px 8px;
+      padding: 0 36px 0 12px;
       border: 1px solid transparent;
       font-family: Arial, sans-serif;
       font-size: 14px;
-      line-height: 1.25;
+      line-height: 34px;
       white-space: pre;
       overflow: hidden;
       pointer-events: none;
       user-select: none;
       display: flex;
       align-items: center;
+      justify-content: flex-start;
       z-index: 1;
-    }
-    .fecha-ghost.vacia {
-      justify-content: center;
-      padding: 8px 36px;
     }
     .fecha-ghost-escrito { color: transparent; white-space: pre; }
     .fecha-ghost-restante { color: rgba(0, 0, 0, 0.35); white-space: pre; }
@@ -136,7 +136,7 @@
       position: relative;
       z-index: 2;
       background: transparent;
-      padding-right: 36px;
+      padding: 0 36px 0 12px;
     }
     .btn-calendario {
       position: absolute;
@@ -389,7 +389,7 @@
       <div class="campo">
         <label for="fecha_visible">Fecha de nacimiento</label>
         <div class="fecha-wrapper" id="fecha_wrapper">
-          <div id="fecha_ghost" class="fecha-ghost vacia" aria-hidden="true">
+          <div id="fecha_ghost" class="fecha-ghost" aria-hidden="true">
             <span id="fecha_ghost_escrito" class="fecha-ghost-escrito"></span><span id="fecha_ghost_restante" class="fecha-ghost-restante">DD/MM/AAAA</span>
           </div>
           <input
@@ -756,7 +756,6 @@
     function actualizarMascara() {
       const valor = fechaVisible.value;
       const restante = MASCARA_FECHA.slice(valor.length);
-      fechaGhost.classList.toggle("vacia", valor.length === 0);
       fechaGhostEscrito.textContent = valor;
       fechaGhostRestante.textContent = "";
 
