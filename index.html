@@ -45,6 +45,7 @@
       font-family: Arial, sans-serif;
       color: rgba(0, 0, 0, 0.35);
       opacity: 1;
+      text-align: center;
     }
 
     /* Autocompletado con botón X para quitar sugerencias */
@@ -123,6 +124,10 @@
       display: flex;
       align-items: center;
       z-index: 1;
+    }
+    .fecha-ghost.vacia {
+      justify-content: center;
+      padding: 8px 36px;
     }
     .fecha-ghost-escrito { color: transparent; white-space: pre; }
     .fecha-ghost-restante { color: rgba(0, 0, 0, 0.35); white-space: pre; }
@@ -303,10 +308,10 @@
     .col-ciudad    { width: 9%; }
     .col-telefono  { width: 9%; }
     .col-sexo      { width: 7%; }
-    .col-email     { width: 16%; }
-    .col-fecha     { width: 9%; }
+    .col-email     { width: 15%; }
+    .col-fecha     { width: 11%; }
     .col-salario   { width: 7%; }
-    .col-profesion { width: 12%; }
+    .col-profesion { width: 11%; }
     .col-acciones  { width: 11%; }
 
     .acciones {
@@ -368,7 +373,7 @@
       <div class="campo">
         <label for="sexo">Sexo</label>
         <select id="sexo" name="sexo">
-          <option value="">-- Selecciona --</option>
+          <option value="">Seleccionar</option>
           <option value="Masculino">Masculino</option>
           <option value="Femenino">Femenino</option>
         </select>
@@ -384,7 +389,7 @@
       <div class="campo">
         <label for="fecha_visible">Fecha de nacimiento</label>
         <div class="fecha-wrapper" id="fecha_wrapper">
-          <div id="fecha_ghost" class="fecha-ghost" aria-hidden="true">
+          <div id="fecha_ghost" class="fecha-ghost vacia" aria-hidden="true">
             <span id="fecha_ghost_escrito" class="fecha-ghost-escrito"></span><span id="fecha_ghost_restante" class="fecha-ghost-restante">DD/MM/AAAA</span>
           </div>
           <input
@@ -477,7 +482,7 @@
         <th>Teléfono</th>
         <th>Sexo</th>
         <th>Email</th>
-        <th>Fecha nac.</th>
+        <th>Fecha de nacimiento</th>
         <th>Salario</th>
         <th>Profesión</th>
         <th>Acciones</th>
@@ -487,7 +492,6 @@
   </table>
 
   <script>
-    // EN EL PASO 4 REEMPLAZARÁS ESTA URL POR LA QUE TE DÉ RENDER
     const API_URL = "https://registrodepersonal.onrender.com".replace(/\/+$/, "");
     const ENDPOINT = `${API_URL}/api/personal`;
 
@@ -752,6 +756,7 @@
     function actualizarMascara() {
       const valor = fechaVisible.value;
       const restante = MASCARA_FECHA.slice(valor.length);
+      fechaGhost.classList.toggle("vacia", valor.length === 0);
       fechaGhostEscrito.textContent = valor;
       fechaGhostRestante.textContent = "";
 
@@ -774,7 +779,7 @@
     }
 
     function isoATexto(iso) {
-      const m = (iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
       return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
     }
 
@@ -1063,7 +1068,7 @@
           p.telefono,
           p.sexo,
           p.email,
-          p.fecha_de_nacimiento,
+          isoATexto(p.fecha_de_nacimiento),
           `$${Number(p.salario).toFixed(2)}`,
           p.profesion
         ];
